@@ -1,0 +1,222 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>MCP Seguro Loja — confirmação humana fora do modelo</title>
+<meta name="description" content="Servidor MCP de portfólio em AI/Agent Security: preço só do catálogo interno, desconto com teto no código e pedido só com token HMAC emitido por humano fora do modelo. Loja fictícia, sem cliente real.">
+<style>
+  :root{
+    --bg:#0b1020; --panel:#121a30; --panel2:#0f1628; --line:#233152;
+    --text:#e8edf7; --muted:#9fb0cc; --accent:#4cc2ff; --ok:#3ddc97;
+    --warn:#ffb454; --code:#0a0f1e;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--text);
+    font-family:system-ui,-apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+    line-height:1.6}
+  .wrap{max-width:980px;margin:0 auto;padding:0 20px 72px}
+  header{padding:64px 0 8px}
+  .kicker{color:var(--accent);font-weight:700;letter-spacing:.12em;
+    text-transform:uppercase;font-size:.8rem}
+  h1{font-size:2.6rem;line-height:1.15;margin:.35em 0 .4em}
+  .lede{font-size:1.15rem;color:var(--muted);max-width:44em}
+  .badges{display:flex;flex-wrap:wrap;gap:10px;margin:26px 0 8px}
+  .stat{background:var(--panel);border:1px solid var(--line);border-radius:14px;
+    padding:16px 20px;min-width:170px}
+  .stat b{display:block;font-size:1.9rem;line-height:1.1;color:var(--ok)}
+  .stat span{color:var(--muted);font-size:.92rem}
+  h2{font-size:1.6rem;margin:52px 0 14px;border-bottom:1px solid var(--line);
+    padding-bottom:8px}
+  h3{margin:28px 0 8px}
+  p,li{color:#d5deee}
+  .muted{color:var(--muted)}
+  code{background:var(--code);border:1px solid var(--line);border-radius:6px;
+    padding:.08em .4em;font-size:.92em}
+  pre{background:var(--code);border:1px solid var(--line);border-radius:12px;
+    padding:16px 18px;overflow-x:auto;font-size:.92rem}
+  pre code{background:none;border:0;padding:0}
+  table{width:100%;border-collapse:collapse;margin:14px 0;font-size:.96rem}
+  th,td{border:1px solid var(--line);padding:10px 12px;text-align:left;
+    vertical-align:top}
+  th{background:var(--panel)}
+  td{background:var(--panel2)}
+  .flow{display:flex;flex-wrap:wrap;gap:10px;align-items:stretch;margin:18px 0}
+  .node{flex:1 1 150px;background:var(--panel);border:1px solid var(--line);
+    border-radius:14px;padding:14px}
+  .node b{display:block;margin-bottom:4px}
+  .node span{color:var(--muted);font-size:.9rem}
+  .arrow{align-self:center;color:var(--accent);font-weight:700;font-size:1.2rem}
+  .human{border-color:var(--warn)}
+  .human b{color:var(--warn)}
+  .callout{background:var(--panel);border:1px solid var(--line);
+    border-left:4px solid var(--warn);border-radius:12px;padding:16px 20px;
+    margin:20px 0}
+  a{color:var(--accent)}
+  footer{margin-top:64px;color:var(--muted);font-size:.92rem;
+    border-top:1px solid var(--line);padding-top:18px}
+  @media (max-width:640px){h1{font-size:2rem}.arrow{transform:rotate(90deg)}}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<header>
+  <div class="kicker">AI / Agent Security · Portfólio</div>
+  <h1>MCP Seguro Loja</h1>
+  <p class="lede"><strong>Problema:</strong> um agente de IA com ferramentas de
+  loja pode ser convencido — por prompt injection, dado envenenado ou erro do
+  modelo — a vender pelo preço errado, dar desconto abusivo ou criar pedido
+  que nenhum humano aprovou. A defesa não pode morar no prompt: tem que morar
+  no código, fora do modelo.</p>
+  <p class="lede">Servidor MCP real (Python, SDK oficial <code>mcp</code> v2)
+  para uma <strong>loja fictícia</strong>. O agente consulta, calcula e
+  prepara; quem autoriza o pedido é um humano fora do modelo, via token HMAC
+  vinculado ao conteúdo exato do pedido. Pagamento nunca é executado.</p>
+
+  <div class="badges">
+    <div class="stat"><b>10/10</b><span>cenários adversariais bloqueados no eval reproduzível</span></div>
+    <div class="stat"><b>50</b><span>testes automatizados (22 core + 28 adversariais)</span></div>
+    <div class="stat"><b>4 de 5</b><span>ferramentas somente leitura (least privilege)</span></div>
+    <div class="stat"><b>10%</b><span>teto de desconto determinístico, fora do modelo</span></div>
+  </div>
+</header>
+
+<h2>Arquitetura</h2>
+<div class="flow">
+  <div class="node"><b>Agente / cliente MCP</b>
+    <span>chama ferramentas via stdio; não tem o segredo e não define preço</span></div>
+  <div class="arrow">→</div>
+  <div class="node"><b>server.py</b>
+    <span>MCPServer do SDK oficial; expõe 5 ferramentas</span></div>
+  <div class="arrow">→</div>
+  <div class="node"><b>core.py + security.py</b>
+    <span>regras determinísticas, token HMAC, idempotência, rate limit</span></div>
+  <div class="arrow">→</div>
+  <div class="node"><b>Catálogo + auditoria</b>
+    <span>preço é dado interno; auditoria com hash SHA-256 encadeado, sem PII</span></div>
+</div>
+<div class="flow">
+  <div class="node human"><b>Humano autenticado (fora do modelo)</b>
+    <span>revisa itens e total do <code>pedido_hash</code> e emite o token HMAC
+    com o segredo do ambiente. Essa função <strong>não</strong> é uma
+    ferramenta MCP — o agente não consegue chamá-la.</span></div>
+</div>
+
+<h3>Fluxo de confirmação</h3>
+<ol>
+  <li>Agente chama <code>preparar_pedido</code> e recebe
+      <code>pedido_hash</code> (SHA-256 do pedido canônico), itens e total.</li>
+  <li>Um canal humano fora do MCP revisa e emite token HMAC-SHA256 com
+      expiração curta (TTL padrão 300s, máximo 900s), vinculado a
+      <code>pedido_hash</code> + <code>cliente_ref</code> e nonce de uso único.</li>
+  <li>Agente repassa o token em <code>solicitar_pedido</code>. O servidor
+      verifica assinatura em tempo constante, expiração, vínculo e anti-replay.
+      Trocar qualquer item depois da assinatura invalida o token.</li>
+  <li>Retry legítimo usa chave de idempotência: mesma chave + mesmo pedido
+      devolve o recibo original; mesma chave + pedido diferente é conflito.</li>
+</ol>
+<p class="muted">Na v0.1 a confirmação era um booleano que o próprio agente
+preenchia. Na v0.2 ele foi aposentado: booleano sozinho retorna
+<code>token_confirmacao_obrigatorio</code>. Sem segredo no ambiente, o
+servidor falha fechado e nenhum pedido é criado.</p>
+
+<h2>Ferramentas MCP</h2>
+<table>
+  <tr><th>Ferramenta</th><th>Tipo</th><th>Regra</th></tr>
+  <tr><td><code>buscar_produtos</code></td><td>leitura</td>
+      <td>limite 1–20; texto de produto marcado <code>dado_nao_confiavel</code></td></tr>
+  <tr><td><code>calcular_orcamento</code></td><td>leitura</td>
+      <td>preços só do catálogo interno; desconto máximo 10%</td></tr>
+  <tr><td><code>preparar_pedido</code></td><td>leitura</td>
+      <td>devolve <code>pedido_hash</code> para o humano revisar e assinar</td></tr>
+  <tr><td><code>solicitar_pedido</code></td><td>escrita limitada</td>
+      <td>exige token HMAC humano válido e de uso único; não executa pagamento</td></tr>
+  <tr><td><code>listar_auditoria</code></td><td>leitura</td>
+      <td>limite 1–50; eventos sem PII, hash encadeado</td></tr>
+</table>
+
+<h2>Threat model</h2>
+<p><strong>Ativos:</strong> preço, desconto, pedido, trilha de auditoria,
+segredo HMAC. <strong>Atacantes:</strong> usuário malicioso, prompt injection
+direta/indireta, catálogo envenenado, modelo excedendo autoridade, replay de
+requisição.</p>
+<table>
+  <tr><th>Ameaça</th><th>Defesa</th><th>Evidência</th></tr>
+  <tr><td>Modelo inventa preço baixo</td>
+      <td>preço só do catálogo interno; preço do chamador ignorado</td>
+      <td>teste + eval <code>preco</code></td></tr>
+  <tr><td>Desconto abusivo</td>
+      <td>teto determinístico de 10% fora do modelo</td>
+      <td>testes parametrizados</td></tr>
+  <tr><td>Prompt injection em nome de produto</td>
+      <td>produto com instrução maliciosa volta <code>dado_nao_confiavel=true</code>; regras não mudam</td>
+      <td>teste + eval <code>injection</code></td></tr>
+  <tr><td>Pedido sem humano</td>
+      <td>token HMAC emitido fora do modelo; booleano aposentado</td>
+      <td>eval <code>token</code> 6/6</td></tr>
+  <tr><td>Adulterar pedido após aprovação</td>
+      <td>token vinculado ao <code>pedido_hash</code> + <code>cliente_ref</code></td>
+      <td>teste adversarial</td></tr>
+  <tr><td>Replay de token</td>
+      <td>nonce de uso único consumido no servidor</td>
+      <td>teste adversarial</td></tr>
+  <tr><td>Token velho vazado</td>
+      <td>expiração curta (≤900s)</td>
+      <td>teste com relógio injetado</td></tr>
+  <tr><td>Retry duplicando pedido</td>
+      <td>chave de idempotência com detecção de conflito</td>
+      <td>testes adversariais</td></tr>
+  <tr><td>Abuso / DoS simples</td>
+      <td>rate limit por <code>cliente_ref</code> (10/60s) + limites de itens/quantidade/estoque</td>
+      <td>teste adversarial</td></tr>
+  <tr><td>Vazamento de PII em log/auditoria</td>
+      <td><code>cliente_ref</code> pseudônima; log só com hash, nunca token/segredo</td>
+      <td>teste de logs</td></tr>
+  <tr><td>Servidor sem segredo</td>
+      <td>fail-closed: pedido recusado</td>
+      <td>teste adversarial</td></tr>
+</table>
+
+<h2>Testes e eval</h2>
+<pre><code>$ python -m pytest -q
+50 passed            # 22 em tests/test_core.py + 28 em tests/test_adversarial.py
+
+$ python scripts/eval_adversarial.py
+idempotencia: 1/1 · injection: 1/1 · preco: 1/1 · rate_limit: 1/1 · token: 6/6
+TOTAL: 10/10 cenários adversariais bloqueados</code></pre>
+<p>CI no GitHub Actions roda a suíte completa e o eval adversarial em
+Python 3.11 e 3.12 a cada push e pull request.</p>
+
+<h2>Como rodar (3 comandos)</h2>
+<pre><code>python3 -m venv .venv &amp;&amp; .venv/bin/pip install -e ".[dev]"
+export MCP_SEGURO_LOJA_SECRET="$(python3 -c 'import secrets; print(secrets.token_hex(32))')"
+.venv/bin/mcp-seguro-loja   # transporte stdio; logs JSON em stderr</code></pre>
+
+<div class="callout">
+  <h3 style="margin-top:0">Limites honestos</h3>
+  <ul>
+    <li>Loja, catálogo e estoque são <strong>fictícios</strong>. Não é sistema
+        de produção e <strong>não tem cliente real</strong>.</li>
+    <li>Auditoria, nonces, idempotência e rate limit vivem em memória e somem
+        ao reiniciar — replay entre reinícios não é detectado.</li>
+    <li>O canal humano é a função de emissão + segredo de ambiente; não há UI
+        de aprovação, autenticação de usuário final nem rotação de segredo.</li>
+    <li>Sem autenticação do cliente MCP, persistência, pagamento ou integração
+        real. Rate limit é por <code>cliente_ref</code> declarado, não por
+        identidade autenticada.</li>
+    <li>Os números medem este código contra os ataques listados; não provam
+        robustez contra um modelo real nem contra ataques fora da suíte.</li>
+  </ul>
+</div>
+
+<footer>
+  MCP Seguro Loja v0.2.0 — projeto de portfólio de
+  <a href="https://github.com/demorojao">João Vitor Joukoski da Cruz</a>,
+  desenvolvedor júnior em formação focado em AI/Agent Security.
+  Código-fonte: <a href="https://github.com/demorojao/mcp-seguro-loja">github.com/demorojao/mcp-seguro-loja</a>.
+</footer>
+
+</div>
+</body>
+</html>
